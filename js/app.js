@@ -1,7 +1,6 @@
 /**
  * Aplikasi Utama: Tabungan Tugas Keluarga (Reward Rupiah)
- * Mengatur autentikasi 4 akun tetap, dasbor Orang Tua (Qori & Marini),
- * dasbor Anak (Kaivan & Zafira), dan sinkronisasi UI real-time.
+ * UI minimalis hitam-putih tanpa emoji dengan aksen warna khusus status.
  */
 
 import {
@@ -57,15 +56,14 @@ function showToast(message, type = "info") {
   const container = $("toast-container");
   const toast = document.createElement("div");
   toast.className = `toast ${type}`;
-  const icon = type === "success" ? "✅" : type === "error" ? "⚠️" : type === "warning" ? "ℹ️" : "✨";
-  toast.innerHTML = `<span>${icon}</span><span>${escapeHTML(message)}</span>`;
+  toast.textContent = message;
   container.appendChild(toast);
 
   setTimeout(() => {
     toast.style.opacity = "0";
-    toast.style.transition = "opacity 0.25s ease";
-    setTimeout(() => toast.remove(), 260);
-  }, 3600);
+    toast.style.transition = "opacity 0.2s ease";
+    setTimeout(() => toast.remove(), 220);
+  }, 3400);
 }
 
 function openModal(modalId) {
@@ -100,30 +98,27 @@ function getCurrentUser() {
   return getAccountById(appState.currentUserId);
 }
 
+function getAccountInitial(acc) {
+  return (acc?.initial || acc?.name?.charAt(0) || "?").toUpperCase();
+}
+
+function getAvatarRoleClass(acc) {
+  return acc?.role === "parent" ? "avatar-parent" : "avatar-child";
+}
+
 /* ============================================================================
    TEMA & STATUS SINKRONISASI
    ============================================================================ */
 
 function applyThemeForUser(user) {
-  document.body.classList.remove(
-    "theme-neutral",
-    "theme-parent",
-    "theme-child-kaivan",
-    "theme-child-zafira"
-  );
+  document.body.classList.remove("theme-neutral", "theme-parent", "theme-child");
 
   if (!user) {
     document.body.classList.add("theme-neutral");
     return;
   }
 
-  if (user.role === "parent") {
-    document.body.classList.add("theme-parent");
-  } else if (user.id === "kaivan") {
-    document.body.classList.add("theme-child-kaivan");
-  } else {
-    document.body.classList.add("theme-child-zafira");
-  }
+  document.body.classList.add(user.role === "parent" ? "theme-parent" : "theme-child");
 }
 
 function updateSyncIndicators(mode, errorMsg = "") {
@@ -140,25 +135,25 @@ function updateSyncIndicators(mode, errorMsg = "") {
   if (mode === "firebase") {
     loginPill.classList.add("sync-online");
     topbarSync.classList.add("sync-online");
-    loginText.textContent = "Cloud Sync Aktif • Firebase Firestore";
-    topbarText.textContent = "Cloud Sync • Firestore";
+    loginText.textContent = "Cloud Sync Aktif (Firestore)";
+    topbarText.textContent = "Cloud Sync";
     banner.classList.add("hidden");
   } else if (mode === "demo") {
     loginPill.classList.add("sync-demo");
     topbarSync.classList.add("sync-demo");
-    loginText.textContent = "Mode Demo Lokal (Browser)";
-    topbarText.textContent = "Mode Demo Lokal";
+    loginText.textContent = "Mode Demo Lokal";
+    topbarText.textContent = "Mode Lokal";
     banner.innerHTML =
-      '<strong>Mode Demo Lokal Aktif:</strong> Data saat ini tersimpan di browser perangkat ini saja. Untuk sinkronisasi cloud antar perangkat, isi <code>firebaseConfig</code> di file <code>js/firebase-config.js</code>.';
+      "<strong>Mode Demo Lokal:</strong> Isi <code>firebaseConfig</code> di <code>js/firebase-config.js</code> untuk mengaktifkan sinkronisasi cloud.";
     banner.classList.remove("hidden");
   } else {
     loginPill.classList.add("sync-error");
     topbarSync.classList.add("sync-error");
-    loginText.textContent = "Koneksi Firebase Bermasalah";
+    loginText.textContent = "Koneksi Terputus";
     topbarText.textContent = "Koneksi Terputus";
     banner.classList.add("error");
     banner.innerHTML = `<strong>Gagal terhubung ke Firestore:</strong> ${escapeHTML(
-      errorMsg || "Periksa kembali firebaseConfig dan Firestore Rules Anda."
+      errorMsg || "Periksa kembali konfigurasi dan Firestore Rules."
     )}`;
     banner.classList.remove("hidden");
   }
@@ -183,13 +178,15 @@ function renderAccountSelector() {
 
       return `
         <button type="button" class="account-card" data-select-account="${escapeHTML(acc.id)}">
-          <div class="account-avatar avatar-${escapeHTML(acc.id)}">${acc.emoji || "👤"}</div>
+          <div class="account-avatar ${getAvatarRoleClass(acc)}">${escapeHTML(
+        getAccountInitial(acc)
+      )}</div>
           <div class="account-card-info">
             <span class="role-badge ${roleClass}">${roleLabel}</span>
             <div class="account-card-name">${escapeHTML(acc.name)}</div>
             <div class="account-card-sub">${escapeHTML(subText)}</div>
           </div>
-          <span class="account-card-arrow" aria-hidden="true">→</span>
+          <span class="account-card-arrow" aria-hidden="true">&rarr;</span>
         </button>
       `;
     })
@@ -203,8 +200,8 @@ function selectAccountForLogin(accountId) {
   appState.selectedLoginAccountId = accountId;
 
   const avatar = $("selected-avatar");
-  avatar.className = `account-avatar lg avatar-${acc.id}`;
-  avatar.textContent = acc.emoji || "👤";
+  avatar.className = `account-avatar lg ${getAvatarRoleClass(acc)}`;
+  avatar.textContent = getAccountInitial(acc);
 
   const roleBadge = $("selected-role-badge");
   roleBadge.className = `role-badge ${acc.role}`;
@@ -213,6 +210,8 @@ function selectAccountForLogin(accountId) {
   $("selected-name").textContent = acc.name;
   $("login-password").value = "";
   $("login-password").type = "password";
+  const toggleBtn = document.querySelector('[data-toggle-password="login-password"]');
+  if (toggleBtn) toggleBtn.textContent = "Tampil";
   $("login-error").classList.add("hidden");
   $("login-error").textContent = "";
 
@@ -246,10 +245,9 @@ function renderApp() {
   $("login-view").classList.add("hidden");
   $("app-shell").classList.remove("hidden");
 
-  // Update Topbar
   const topAvatar = $("topbar-avatar");
-  topAvatar.className = `account-avatar sm avatar-${user.id}`;
-  topAvatar.textContent = user.emoji || "👤";
+  topAvatar.className = `account-avatar sm ${getAvatarRoleClass(user)}`;
+  topAvatar.textContent = getAccountInitial(user);
   $("topbar-name").textContent = user.name;
 
   const topRole = $("topbar-role-badge");
@@ -295,35 +293,37 @@ function renderParentChildBalances() {
         ? `Target: ${escapeHTML(child.wishlist.itemName)} (${formatRupiah(
             child.wishlist.targetPrice
           )})`
-        : "Belum ada target wishlist";
+        : "Belum ada target tabungan";
 
       return `
-        <article class="child-balance-card ${escapeHTML(child.id)}">
+        <article class="child-balance-card">
           <div class="child-balance-head">
             <div class="child-balance-id">
-              <div class="account-avatar sm avatar-${escapeHTML(child.id)}">${child.emoji}</div>
+              <div class="account-avatar sm avatar-child">${escapeHTML(
+                getAccountInitial(child)
+              )}</div>
               <div>
                 <h3>${escapeHTML(child.name)}</h3>
-                <span class="muted small-text">Saldo Aktif Disetujui</span>
+                <span class="muted small-text">Saldo Aktif</span>
               </div>
             </div>
             <button
               type="button"
-              class="btn btn-secondary btn-sm"
+              class="btn btn-outline btn-sm"
               data-open-cashout="${escapeHTML(child.id)}"
               ${balance <= 0 ? "disabled" : ""}
               title="${balance <= 0 ? "Saldo masih Rp 0" : "Cairkan saldo tunai"}"
             >
-              💵 Cairkan Saldo
+              Cairkan Saldo
             </button>
           </div>
 
           <div class="balance-amount-big">${formatRupiah(balance)}</div>
 
           <div class="balance-meta-row">
-            <span>🎯 ${wishlistLine}</span>
-            <span class="pending-chip">
-              ⏳ ${childPending.length} pending (${formatRupiah(pendingSum)})
+            <span>${wishlistLine}</span>
+            <span class="pending-chip ${childPending.length === 0 ? "zero" : ""}">
+              Pending: ${childPending.length} (${formatRupiah(pendingSum)})
             </span>
           </div>
         </article>
@@ -342,9 +342,8 @@ function renderParentPendingApprovals() {
   if (pendingClaims.length === 0) {
     list.innerHTML = `
       <div class="empty-state">
-        <div class="empty-state-icon">🎉</div>
-        <h3>Semua Klaim Sudah Diverifikasi</h3>
-        <p>Belum ada pengajuan tugas baru yang menunggu konfirmasi dari Kaivan atau Zafira.</p>
+        <h3>Tidak Ada Antrean Klaim</h3>
+        <p>Belum ada klaim tugas baru dari Kaivan atau Zafira.</p>
       </div>
     `;
     return;
@@ -353,17 +352,15 @@ function renderParentPendingApprovals() {
   list.innerHTML = pendingClaims
     .map(
       (claim) => `
-      <article class="item-card status-pending">
+      <article class="item-card">
         <div class="item-main">
           <div class="item-top-row">
-            <span class="target-badge target-${escapeHTML(claim.childId)}">${escapeHTML(
-        claim.childName
-      )}</span>
-            <span class="status-badge pending">⏳ Menunggu Konfirmasi</span>
+            <span class="target-badge">${escapeHTML(claim.childName)}</span>
+            <span class="status-badge pending">Menunggu Konfirmasi</span>
           </div>
           <div class="item-title">${escapeHTML(claim.taskTitle)}</div>
           <div class="item-meta">
-            <span>🕒 Diajukan: ${formatDateTime(claim.createdAt)}</span>
+            <span>Diajukan: ${formatDateTime(claim.createdAt)}</span>
           </div>
           ${
             claim.childNote
@@ -379,12 +376,12 @@ function renderParentPendingApprovals() {
             <button type="button" class="btn btn-success btn-sm" data-accept-claim="${escapeHTML(
               claim.id
             )}">
-              ✓ Accept (Terima)
+              Terima
             </button>
             <button type="button" class="btn btn-danger-outline btn-sm" data-decline-claim="${escapeHTML(
               claim.id
             )}">
-              ✕ Decline (Tolak)
+              Tolak
             </button>
           </div>
         </div>
@@ -399,9 +396,8 @@ function renderParentTasks() {
   if (appState.tasks.length === 0) {
     container.innerHTML = `
       <div class="empty-state">
-        <div class="empty-state-icon">📋</div>
         <h3>Belum Ada Tugas</h3>
-        <p>Klik tombol <strong>+ Tambah Tugas</strong> untuk membuat tugas harian pertama.</p>
+        <p>Klik Tambah Tugas untuk membuat tugas harian pertama.</p>
       </div>
     `;
     return;
@@ -414,7 +410,7 @@ function renderParentTasks() {
         <div>
           <div class="task-card-top">
             <h3 class="task-title">${escapeHTML(task.title)}</h3>
-            <span class="reward-pill">${formatRupiah(task.reward)}</span>
+            <span class="reward-text">${formatRupiah(task.reward)}</span>
           </div>
           ${
             task.description
@@ -424,19 +420,19 @@ function renderParentTasks() {
         </div>
 
         <div class="task-card-footer">
-          <span class="target-badge target-${escapeHTML(task.targetChild)}">
+          <span class="target-badge">
             ${escapeHTML(getTargetLabel(task.targetChild))}
           </span>
           <div class="card-actions">
             <button type="button" class="btn btn-ghost btn-sm" data-edit-task="${escapeHTML(
               task.id
             )}">
-              ✏️ Edit
+              Edit
             </button>
             <button type="button" class="btn btn-ghost btn-sm danger-text" data-delete-task="${escapeHTML(
               task.id
             )}">
-              🗑️ Hapus
+              Hapus
             </button>
           </div>
         </div>
@@ -456,7 +452,7 @@ function renderParentHistory() {
   });
 
   const totalNominal = filtered.reduce((sum, c) => sum + (Number(c.reward) || 0), 0);
-  $("filter-summary").textContent = `Menampilkan ${filtered.length} riwayat • Total nilai: ${formatRupiah(
+  $("filter-summary").textContent = `${filtered.length} riwayat | Total: ${formatRupiah(
     totalNominal
   )}`;
 
@@ -464,9 +460,8 @@ function renderParentHistory() {
   if (filtered.length === 0) {
     list.innerHTML = `
       <div class="empty-state">
-        <div class="empty-state-icon">🔍</div>
-        <h3>Tidak Ada Riwayat yang Cocok</h3>
-        <p>Coba ubah filter anak atau status di atas untuk melihat data lainnya.</p>
+        <h3>Tidak Ada Riwayat</h3>
+        <p>Ubah filter anak atau status untuk melihat riwayat lainnya.</p>
       </div>
     `;
     return;
@@ -475,25 +470,23 @@ function renderParentHistory() {
   list.innerHTML = filtered
     .map((claim) => {
       const reviewMeta = claim.reviewedAt
-        ? `<span>👤 Ditinjau oleh <strong>${escapeHTML(
+        ? `<span>Ditinjau oleh <strong>${escapeHTML(
             claim.reviewedBy || "Orang Tua"
-          )}</strong> • ${formatDateTime(claim.reviewedAt)}</span>`
+          )}</strong> (${formatDateTime(claim.reviewedAt)})</span>`
         : "";
 
       return `
-        <article class="item-card status-${escapeHTML(claim.status)}">
+        <article class="item-card">
           <div class="item-main">
             <div class="item-top-row">
-              <span class="target-badge target-${escapeHTML(claim.childId)}">${escapeHTML(
-        claim.childName
-      )}</span>
+              <span class="target-badge">${escapeHTML(claim.childName)}</span>
               <span class="status-badge ${escapeHTML(claim.status)}">${escapeHTML(
         getStatusLabel(claim.status)
       )}</span>
             </div>
             <div class="item-title">${escapeHTML(claim.taskTitle)}</div>
             <div class="item-meta">
-              <span>🕒 Diajukan: ${formatDateTime(claim.createdAt)}</span>
+              <span>Diajukan: ${formatDateTime(claim.createdAt)}</span>
               ${reviewMeta}
             </div>
             ${
@@ -527,9 +520,8 @@ function renderParentCashouts() {
   if (appState.cashouts.length === 0) {
     list.innerHTML = `
       <div class="empty-state">
-        <div class="empty-state-icon">💵</div>
         <h3>Belum Ada Riwayat Pencairan</h3>
-        <p>Ketika uang tunai asli sudah diberikan kepada Kaivan atau Zafira, gunakan tombol <strong>Cairkan Saldo</strong> agar pencatatan tetap akurat.</p>
+        <p>Gunakan tombol Cairkan Saldo saat uang tunai sudah diberikan kepada anak.</p>
       </div>
     `;
     return;
@@ -538,18 +530,16 @@ function renderParentCashouts() {
   list.innerHTML = appState.cashouts
     .map(
       (item) => `
-      <article class="item-card cashout-item">
+      <article class="item-card">
         <div class="item-main">
           <div class="item-top-row">
-            <span class="target-badge target-${escapeHTML(item.childId)}">${escapeHTML(
-        item.childName
-      )}</span>
-            <span class="status-badge accepted">💵 Pencairan Tunai</span>
+            <span class="target-badge">${escapeHTML(item.childName)}</span>
+            <span class="status-badge neutral">Pencairan Tunai</span>
           </div>
           <div class="item-title">Dicairkan oleh ${escapeHTML(item.processedBy)}</div>
           <div class="item-meta">
-            <span>🕒 ${formatDateTime(item.createdAt)}</span>
-            <span>Saldo: ${formatRupiah(item.previousBalance)} → ${formatRupiah(
+            <span>${formatDateTime(item.createdAt)}</span>
+            <span>Saldo: ${formatRupiah(item.previousBalance)} &rarr; ${formatRupiah(
         item.remainingBalance
       )}</span>
           </div>
@@ -560,7 +550,7 @@ function renderParentCashouts() {
           }
         </div>
         <div class="item-right">
-          <div class="item-amount negative">- ${formatRupiah(item.amount)}</div>
+          <div class="item-amount">- ${formatRupiah(item.amount)}</div>
         </div>
       </article>
     `
@@ -580,10 +570,10 @@ function renderChildDashboard(child) {
   const approvedBalance = Number(child.balance) || 0;
   const pendingBalance = myPendingClaims.reduce((sum, c) => sum + (Number(c.reward) || 0), 0);
 
-  $("child-greeting").textContent = `Halo, ${child.name}! ${child.emoji || "🌟"}`;
+  $("child-greeting").textContent = `Halo, ${child.name}`;
   $("child-approved-balance").textContent = formatRupiah(approvedBalance);
   $("child-pending-balance").textContent = formatRupiah(pendingBalance);
-  $("child-pending-count-text").textContent = `${myPendingClaims.length} tugas menunggu konfirmasi Orang Tua`;
+  $("child-pending-count-text").textContent = `${myPendingClaims.length} tugas menunggu konfirmasi`;
 
   renderChildWishlist(child, approvedBalance);
   renderChildTasks(child);
@@ -598,9 +588,9 @@ function renderChildWishlist(child, approvedBalance) {
   const progressWrap = $("wishlist-progress-wrap");
 
   if (!wishlist || !wishlist.itemName || !wishlist.targetPrice) {
-    titleEl.textContent = "Belum ada target tabungan";
+    titleEl.textContent = "Belum ada target";
     subtitleEl.textContent =
-      "Tulis 1 barang atau keinginan beserta harganya untuk melihat persentase progres tabunganmu.";
+      "Tambahkan 1 barang beserta harganya untuk melihat progres tabungan.";
     progressWrap.classList.add("hidden");
     return;
   }
@@ -626,10 +616,10 @@ function renderChildWishlist(child, approvedBalance) {
 
   const remEl = $("wishlist-remaining-text");
   if (remaining === 0) {
-    remEl.textContent = "🎉 Hore! Saldo tabunganmu sudah cukup untuk mencapai target ini!";
+    remEl.textContent = "Target tercapai. Saldo tabungan sudah mencukupi.";
     remEl.classList.add("achieved");
   } else {
-    remEl.textContent = `Kurang ${formatRupiah(remaining)} lagi untuk mencapai target. Semangat!`;
+    remEl.textContent = `Kurang ${formatRupiah(remaining)} lagi untuk mencapai target.`;
     remEl.classList.remove("achieved");
   }
 }
@@ -643,9 +633,8 @@ function renderChildTasks(child) {
   if (availableTasks.length === 0) {
     container.innerHTML = `
       <div class="empty-state">
-        <div class="empty-state-icon">⭐</div>
         <h3>Belum Ada Tugas Tersedia</h3>
-        <p>Tunggu Ayah atau Ibu menambahkan daftar tugas harian ya!</p>
+        <p>Belum ada tugas yang ditambahkan oleh Orang Tua.</p>
       </div>
     `;
     return;
@@ -658,7 +647,7 @@ function renderChildTasks(child) {
         <div>
           <div class="task-card-top">
             <h3 class="task-title">${escapeHTML(task.title)}</h3>
-            <span class="reward-pill">${formatRupiah(task.reward)}</span>
+            <span class="reward-text">${formatRupiah(task.reward)}</span>
           </div>
           ${
             task.description
@@ -667,13 +656,13 @@ function renderChildTasks(child) {
           }
         </div>
         <div class="task-card-footer">
-          <span class="target-badge target-${escapeHTML(task.targetChild)}">
+          <span class="target-badge">
             ${escapeHTML(getTargetLabel(task.targetChild))}
           </span>
           <button type="button" class="btn btn-primary btn-sm" data-open-claim="${escapeHTML(
             task.id
           )}">
-            ✓ Klaim Selesai
+            Klaim Selesai
           </button>
         </div>
       </article>
@@ -692,9 +681,8 @@ function renderChildHistory(myClaims) {
   if (filtered.length === 0) {
     list.innerHTML = `
       <div class="empty-state">
-        <div class="empty-state-icon">📜</div>
         <h3>Belum Ada Riwayat Klaim</h3>
-        <p>Selesaikan tugas di tab <strong>Tugas Tersedia</strong> lalu klik <strong>Klaim Selesai</strong>.</p>
+        <p>Selesaikan tugas di tab Tugas Tersedia lalu klik Klaim Selesai.</p>
       </div>
     `;
     return;
@@ -703,13 +691,13 @@ function renderChildHistory(myClaims) {
   list.innerHTML = filtered
     .map((claim) => {
       const reviewInfo = claim.reviewedAt
-        ? `<span>👤 Ditinjau ${escapeHTML(claim.reviewedBy || "Orang Tua")} • ${formatDateTime(
+        ? `<span>Ditinjau ${escapeHTML(claim.reviewedBy || "Orang Tua")} (${formatDateTime(
             claim.reviewedAt
-          )}</span>`
-        : "<span>⏳ Menunggu dicek oleh Qori / Marini</span>";
+          )})</span>`
+        : "<span>Menunggu konfirmasi Orang Tua</span>";
 
       return `
-        <article class="item-card status-${escapeHTML(claim.status)}">
+        <article class="item-card">
           <div class="item-main">
             <div class="item-top-row">
               <span class="status-badge ${escapeHTML(claim.status)}">${escapeHTML(
@@ -718,7 +706,7 @@ function renderChildHistory(myClaims) {
             </div>
             <div class="item-title">${escapeHTML(claim.taskTitle)}</div>
             <div class="item-meta">
-              <span>🕒 Diklaim: ${formatDateTime(claim.createdAt)}</span>
+              <span>Diklaim: ${formatDateTime(claim.createdAt)}</span>
               ${reviewInfo}
             </div>
             ${
@@ -752,9 +740,8 @@ function renderChildCashouts(myCashouts) {
   if (myCashouts.length === 0) {
     list.innerHTML = `
       <div class="empty-state">
-        <div class="empty-state-icon">💵</div>
-        <h3>Belum Ada Pencairan Uang Tunai</h3>
-        <p>Riwayat pencairan akan muncul di sini saat Orang Tua mencairkan saldo tabunganmu menjadi uang tunai.</p>
+        <h3>Belum Ada Pencairan</h3>
+        <p>Riwayat pencairan akan tampil saat Orang Tua mencairkan saldo menjadi uang tunai.</p>
       </div>
     `;
     return;
@@ -763,14 +750,14 @@ function renderChildCashouts(myCashouts) {
   list.innerHTML = myCashouts
     .map(
       (item) => `
-      <article class="item-card cashout-item">
+      <article class="item-card">
         <div class="item-main">
           <div class="item-top-row">
-            <span class="status-badge accepted">💵 Uang Tunai Diterima</span>
+            <span class="status-badge neutral">Uang Tunai Diterima</span>
           </div>
           <div class="item-title">Diberikan oleh ${escapeHTML(item.processedBy)}</div>
           <div class="item-meta">
-            <span>🕒 ${formatDateTime(item.createdAt)}</span>
+            <span>${formatDateTime(item.createdAt)}</span>
             <span>Sisa saldo: ${formatRupiah(item.remainingBalance)}</span>
           </div>
           ${
@@ -780,7 +767,7 @@ function renderChildCashouts(myCashouts) {
           }
         </div>
         <div class="item-right">
-          <div class="item-amount negative">${formatRupiah(item.amount)}</div>
+          <div class="item-amount">${formatRupiah(item.amount)}</div>
         </div>
       </article>
     `
@@ -815,7 +802,7 @@ function openDeclineModal(claimId) {
   $("decline-claim-id").value = claim.id;
   $("decline-claim-summary").textContent = `Menolak klaim "${claim.taskTitle}" (${formatRupiah(
     claim.reward
-  )}) yang diajukan oleh ${claim.childName}. Saldo anak tidak akan bertambah.`;
+  )}) dari ${claim.childName}. Saldo anak tidak akan bertambah.`;
   $("decline-note").value = "";
   openModal("modal-decline");
   setTimeout(() => $("decline-note").focus(), 40);
@@ -827,7 +814,7 @@ function openCashoutModal(childId) {
 
   const balance = Number(child.balance) || 0;
   if (balance <= 0) {
-    showToast(`Saldo aktif ${child.name} saat ini masih Rp 0.`, "warning");
+    showToast(`Saldo aktif ${child.name} masih Rp 0.`, "warning");
     return;
   }
 
@@ -838,7 +825,7 @@ function openCashoutModal(childId) {
   $("cashout-amount").max = String(balance);
   $("cashout-note").value = "";
   $("cashout-error").classList.add("hidden");
-  $("cashout-amount-preview").textContent = `Sisa saldo setelah dicairkan: ${formatRupiah(balance)}`;
+  $("cashout-amount-preview").textContent = `Sisa saldo: ${formatRupiah(balance)}`;
 
   openModal("modal-cashout");
   setTimeout(() => $("cashout-amount").focus(), 40);
@@ -885,9 +872,9 @@ function openChangePasswordModal() {
   const inputs = [$("old-password"), $("new-password"), $("confirm-password")];
 
   if (!cooldown.allowed) {
-    banner.innerHTML = `<strong>Batas Ganti Password Aktif:</strong> Anda terakhir mengganti password pada <strong>${formatDateTime(
+    banner.innerHTML = `<strong>Batas Ganti Password:</strong> Terakhir diubah pada <strong>${formatDateTime(
       user.lastPasswordChangedAt
-    )}</strong>. Anda dapat menggantinya lagi pada <strong>${formatDateTime(
+    )}</strong>. Dapat diganti lagi pada <strong>${formatDateTime(
       cooldown.nextAllowedAt
     )}</strong> (sisa ${escapeHTML(cooldown.remainingText)}).`;
     banner.classList.remove("hidden");
@@ -907,7 +894,6 @@ function openChangePasswordModal() {
    ============================================================================ */
 
 function bindEvents() {
-  // Pilih akun di halaman login
   $("account-selector-section").addEventListener("click", (e) => {
     const card = e.target.closest("[data-select-account]");
     if (!card) return;
@@ -916,16 +902,16 @@ function bindEvents() {
 
   $("btn-back-accounts").addEventListener("click", backToAccountSelector);
 
-  // Toggle tampil/sembunyi password
   document.addEventListener("click", (e) => {
-    const eyeBtn = e.target.closest("[data-toggle-password]");
-    if (!eyeBtn) return;
-    const targetInput = $(eyeBtn.getAttribute("data-toggle-password"));
+    const toggleBtn = e.target.closest("[data-toggle-password]");
+    if (!toggleBtn) return;
+    const targetInput = $(toggleBtn.getAttribute("data-toggle-password"));
     if (!targetInput) return;
-    targetInput.type = targetInput.type === "password" ? "text" : "password";
+    const willShow = targetInput.type === "password";
+    targetInput.type = willShow ? "text" : "password";
+    toggleBtn.textContent = willShow ? "Sembunyi" : "Tampil";
   });
 
-  // Submit login
   $("login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const accountId = appState.selectedLoginAccountId;
@@ -961,27 +947,25 @@ function bindEvents() {
       sessionStorage.setItem(SESSION_KEY, accountId);
       backToAccountSelector();
       renderApp();
-      showToast(`Selamat datang, ${res.account.name}!`, "success");
+      showToast(`Masuk sebagai ${res.account.name}.`, "success");
     } catch (err) {
-      errBox.textContent = err.message || "Terjadi kesalahan saat memverifikasi login.";
+      errBox.textContent = err.message || "Terjadi kesalahan saat verifikasi login.";
       errBox.classList.remove("hidden");
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = "Masuk ke Dasbor";
+      submitBtn.textContent = "Masuk";
     }
   });
 
-  // Logout & buka modal ubah password
   $("btn-logout").addEventListener("click", () => {
     appState.currentUserId = null;
     sessionStorage.removeItem(SESSION_KEY);
     renderApp();
-    showToast("Anda telah keluar dari akun.", "info");
+    showToast("Anda telah keluar.", "info");
   });
 
   $("btn-open-password-modal").addEventListener("click", openChangePasswordModal);
 
-  // Tab switching Orang Tua
   document.querySelectorAll("[data-parent-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const targetTab = btn.getAttribute("data-parent-tab");
@@ -999,7 +983,6 @@ function bindEvents() {
     });
   });
 
-  // Tab switching Anak
   document.querySelectorAll("[data-child-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const targetTab = btn.getAttribute("data-child-tab");
@@ -1017,7 +1000,6 @@ function bindEvents() {
     });
   });
 
-  // Filter riwayat Orang Tua
   $("filter-child").addEventListener("change", (e) => {
     appState.parentFilterChild = e.target.value;
     renderParentHistory();
@@ -1028,7 +1010,6 @@ function bindEvents() {
     renderParentHistory();
   });
 
-  // Filter riwayat Anak
   $("child-history-filter").addEventListener("change", (e) => {
     appState.childHistoryFilter = e.target.value;
     const user = getCurrentUser();
@@ -1038,33 +1019,27 @@ function bindEvents() {
     }
   });
 
-  // Tombol tambah tugas & atur wishlist
   $("btn-add-task").addEventListener("click", () => openTaskModal(null));
   $("btn-edit-wishlist").addEventListener("click", openWishlistModal);
 
-  // Event delegation untuk aksi dinamis (Accept, Decline, Edit/Hapus Tugas, Cashout, Klaim)
   document.addEventListener("click", async (e) => {
-    // Tutup modal
     const closeBtn = e.target.closest("[data-close-modal]");
     if (closeBtn) {
       closeModal(closeBtn.getAttribute("data-close-modal"));
       return;
     }
 
-    // Klik backdrop untuk menutup modal
     if (e.target.classList.contains("modal-backdrop")) {
       e.target.classList.add("hidden");
       return;
     }
 
-    // Cairkan saldo
     const cashoutBtn = e.target.closest("[data-open-cashout]");
     if (cashoutBtn) {
       openCashoutModal(cashoutBtn.getAttribute("data-open-cashout"));
       return;
     }
 
-    // Accept klaim
     const acceptBtn = e.target.closest("[data-accept-claim]");
     if (acceptBtn) {
       const claimId = acceptBtn.getAttribute("data-accept-claim");
@@ -1078,7 +1053,7 @@ function bindEvents() {
           decision: "accepted",
           parentName: user.name
         });
-        showToast("Klaim disetujui! Saldo anak telah bertambah.", "success");
+        showToast("Klaim diterima. Saldo anak bertambah.", "success");
       } catch (err) {
         showToast(err.message || "Gagal menyetujui klaim.", "error");
       } finally {
@@ -1087,31 +1062,28 @@ function bindEvents() {
       return;
     }
 
-    // Decline klaim (buka modal alasan opsional)
     const declineBtn = e.target.closest("[data-decline-claim]");
     if (declineBtn) {
       openDeclineModal(declineBtn.getAttribute("data-decline-claim"));
       return;
     }
 
-    // Edit tugas
     const editBtn = e.target.closest("[data-edit-task]");
     if (editBtn) {
       openTaskModal(editBtn.getAttribute("data-edit-task"));
       return;
     }
 
-    // Hapus tugas
     const delBtn = e.target.closest("[data-delete-task]");
     if (delBtn) {
       const taskId = delBtn.getAttribute("data-delete-task");
       const task = appState.tasks.find((t) => t.id === taskId);
       if (!task) return;
       openConfirmModal(
-        "Hapus Tugas?",
+        "Hapus Tugas",
         `Tugas "${task.title}" (${formatRupiah(
           task.reward
-        )}) akan dihapus dari daftar. Riwayat klaim sebelumnya tetap aman tersimpan.`,
+        )}) akan dihapus dari daftar. Riwayat klaim sebelumnya tetap tersimpan.`,
         async () => {
           try {
             await deleteTask(taskId);
@@ -1124,14 +1096,12 @@ function bindEvents() {
       return;
     }
 
-    // Anak klik klaim selesai
     const claimBtn = e.target.closest("[data-open-claim]");
     if (claimBtn) {
       openClaimModal(claimBtn.getAttribute("data-open-claim"));
     }
   });
 
-  // Konfirmasi modal universal
   $("btn-confirm-ok").addEventListener("click", async () => {
     const cb = appState.confirmCallback;
     closeModal("modal-confirm");
@@ -1141,7 +1111,6 @@ function bindEvents() {
     }
   });
 
-  // Preview format Rupiah live di form
   $("task-reward").addEventListener("input", (e) => {
     $("task-reward-preview").textContent = `Format: ${formatRupiah(e.target.value)}`;
   });
@@ -1157,18 +1126,17 @@ function bindEvents() {
     const rem = Math.max(0, bal - val);
     $("cashout-amount-preview").textContent =
       val > bal
-        ? `Melebihi saldo aktif (${formatRupiah(bal)})!`
-        : `Sisa saldo setelah dicairkan: ${formatRupiah(rem)}`;
+        ? `Melebihi saldo aktif (${formatRupiah(bal)})`
+        : `Sisa saldo: ${formatRupiah(rem)}`;
   });
 
   $("btn-cashout-all").addEventListener("click", () => {
     const child = getAccountById($("cashout-child-id").value);
     const bal = Number(child?.balance) || 0;
     $("cashout-amount").value = String(bal);
-    $("cashout-amount-preview").textContent = "Sisa saldo setelah dicairkan: Rp 0";
+    $("cashout-amount-preview").textContent = "Sisa saldo: Rp 0";
   });
 
-  // Submit Form Tugas (Tambah / Edit)
   $("form-task").addEventListener("submit", async (e) => {
     e.preventDefault();
     const user = getCurrentUser();
@@ -1189,7 +1157,7 @@ function bindEvents() {
         showToast("Tugas berhasil diperbarui.", "success");
       } else {
         await createTask(data);
-        showToast("Tugas baru berhasil ditambahkan.", "success");
+        showToast("Tugas baru ditambahkan.", "success");
       }
       closeModal("modal-task");
     } catch (err) {
@@ -1197,7 +1165,6 @@ function bindEvents() {
     }
   });
 
-  // Submit Form Tolak Klaim
   $("form-decline").addEventListener("submit", async (e) => {
     e.preventDefault();
     const user = getCurrentUser();
@@ -1214,13 +1181,12 @@ function bindEvents() {
         parentNote
       });
       closeModal("modal-decline");
-      showToast("Klaim ditolak dan catatan dikirim ke anak.", "warning");
+      showToast("Klaim ditolak.", "warning");
     } catch (err) {
       showToast(err.message || "Gagal menolak klaim.", "error");
     }
   });
 
-  // Submit Form Pencairan Saldo (Cash Out)
   $("form-cashout").addEventListener("submit", async (e) => {
     e.preventDefault();
     const user = getCurrentUser();
@@ -1247,7 +1213,6 @@ function bindEvents() {
     }
   });
 
-  // Submit Form Klaim Tugas (Anak)
   $("form-claim").addEventListener("submit", async (e) => {
     e.preventDefault();
     const user = getCurrentUser();
@@ -1269,13 +1234,12 @@ function bindEvents() {
         childNote: $("claim-child-note").value
       });
       closeModal("modal-claim");
-      showToast("Tugas berhasil diklaim! Menunggu konfirmasi Orang Tua.", "success");
+      showToast("Klaim dikirim. Menunggu konfirmasi Orang Tua.", "success");
     } catch (err) {
-      showToast(err.message || "Gagal mengirim klaim tugas.", "error");
+      showToast(err.message || "Gagal mengirim klaim.", "error");
     }
   });
 
-  // Submit Form Wishlist (Anak)
   $("form-wishlist").addEventListener("submit", async (e) => {
     e.preventDefault();
     const user = getCurrentUser();
@@ -1287,7 +1251,7 @@ function bindEvents() {
         targetPrice: $("wishlist-target-price").value
       });
       closeModal("modal-wishlist");
-      showToast("Target tabungan berhasil disimpan!", "success");
+      showToast("Target tabungan disimpan.", "success");
     } catch (err) {
       showToast(err.message || "Gagal menyimpan target tabungan.", "error");
     }
@@ -1305,7 +1269,6 @@ function bindEvents() {
     }
   });
 
-  // Submit Form Ubah Password (Batas 1x per 7 hari)
   $("form-change-password").addEventListener("submit", async (e) => {
     e.preventDefault();
     const user = getCurrentUser();
@@ -1336,20 +1299,16 @@ function bindEvents() {
     try {
       await changePassword(user.id, oldPw, newPw);
       closeModal("modal-password");
-      showToast(
-        "Password berhasil diperbarui! Anda dapat menggantinya lagi setelah 7 hari.",
-        "success"
-      );
+      showToast("Password berhasil diperbarui.", "success");
     } catch (err) {
       errBox.textContent = err.message || "Gagal mengubah password.";
       errBox.classList.remove("hidden");
     } finally {
       btn.disabled = false;
-      btn.textContent = "Simpan Password Baru";
+      btn.textContent = "Simpan Password";
     }
   });
 
-  // Tutup modal dengan tombol Escape
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       document.querySelectorAll(".modal-backdrop:not(.hidden)").forEach((m) => {
@@ -1379,7 +1338,6 @@ async function bootstrap() {
 
   updateSyncIndicators(initResult.mode);
 
-  // Pulihkan sesi jika tab baru saja direfresh
   const savedUserId = sessionStorage.getItem(SESSION_KEY);
   if (savedUserId && FIXED_ACCOUNTS.some((a) => a.id === savedUserId)) {
     appState.currentUserId = savedUserId;
@@ -1404,7 +1362,7 @@ async function bootstrap() {
       $("loading-overlay").classList.add("hidden");
       updateSyncIndicators(
         "error",
-        err?.message || "Akses Firestore ditolak. Pastikan Firestore Rules sudah diatur."
+        err?.message || "Akses Firestore ditolak. Periksa Firestore Rules."
       );
     }
   );

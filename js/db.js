@@ -29,7 +29,7 @@ export const FIXED_ACCOUNTS = [
     name: "Qori",
     role: "parent",
     roleLabel: "Orang Tua",
-    emoji: "👨",
+    initial: "Q",
     order: 1
   },
   {
@@ -37,7 +37,7 @@ export const FIXED_ACCOUNTS = [
     name: "Marini",
     role: "parent",
     roleLabel: "Orang Tua",
-    emoji: "👩",
+    initial: "M",
     order: 2
   },
   {
@@ -45,7 +45,7 @@ export const FIXED_ACCOUNTS = [
     name: "Kaivan",
     role: "child",
     roleLabel: "Anak",
-    emoji: "👦",
+    initial: "K",
     order: 3
   },
   {
@@ -53,7 +53,7 @@ export const FIXED_ACCOUNTS = [
     name: "Zafira",
     role: "child",
     roleLabel: "Anak",
-    emoji: "👧",
+    initial: "Z",
     order: 4
   }
 ];

@@ -60,7 +60,8 @@ family-reward-app/
    service cloud.firestore {
      match /databases/{database}/documents {
        match /accounts/{accountId} {
-         allow read, write: if accountId in ['qori', 'marini', 'kaivan', 'zafira'];
+         allow read: if true;
+         allow write: if accountId in ['qori', 'marini', 'kaivan', 'zafira'];
        }
        match /tasks/{taskId} {
          allow read, write: if true;
