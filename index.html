@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tabungan Tugas Keluarga — Reward & Saldo Rupiah</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="theme-neutral">
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Global Loading Overlay -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loading-card">
+      <div class="spinner"></div>
+      <p id="loading-text">Menghubungkan ke database keluarga...</p>
+    </div>
+  </div>
+
+  <!-- Mode Banner (Displayed only in Demo Mode or Firestore Error) -->
+  <div id="mode-banner" class="mode-banner hidden" role="status"></div>
+
+  <!-- =========================================================
+       VIEW 1: LOGIN & PEMILIHAN 4 AKUN TETAP
+       ========================================================= -->
+  <main id="login-view" class="login-view hidden">
+    <div class="login-shell">
+      <header class="login-header">
+        <div class="brand-badge">
+          <span class="brand-icon" aria-hidden="true">🏠</span>
+          <span>Tabungan Tugas Keluarga</span>
+        </div>
+        <h1>Pilih Akun untuk Masuk</h1>
+        <p class="login-subtitle">
+          Catat tugas harian anak, setujui hadiah Rupiah secara real-time, dan pantau progres tabungan bersama.
+        </p>
+        <div id="login-sync-pill" class="sync-pill">
+          <span class="sync-dot"></span>
+          <span id="login-sync-text">Memeriksa koneksi...</span>
+        </div>
+      </header>
+
+      <!-- Step A: Pilih 1 dari 4 Akun -->
+      <section id="account-selector-section" class="account-grid" aria-label="Pilih akun keluarga">
+        <!-- Rendered dynamically from accounts -->
+      </section>
+
+      <!-- Step B: Form Password/PIN untuk akun terpilih -->
+      <section id="password-panel" class="password-panel hidden" aria-label="Masukkan password">
+        <button type="button" id="btn-back-accounts" class="btn-link back-btn">
+          ← Ganti Akun
+        </button>
+
+        <div class="selected-account-summary">
+          <div id="selected-avatar" class="account-avatar lg"></div>
+          <div>
+            <span id="selected-role-badge" class="role-badge"></span>
+            <h2 id="selected-name">Nama Akun</h2>
+          </div>
+        </div>
+
+        <form id="login-form" class="form-stack" novalidate>
+          <div class="form-group">
+            <label for="login-password">Password / PIN Akun</label>
+            <div class="input-with-toggle">
+              <input
+                type="password"
+                id="login-password"
+                autocomplete="current-password"
+                placeholder="Masukkan password atau PIN..."
+                required
+              />
+              <button type="button" class="btn-icon-eye" data-toggle-password="login-password" aria-label="Tampilkan atau sembunyikan password">
+                👁️
+              </button>
+            </div>
+          </div>
+
+          <div id="login-error" class="inline-alert error hidden" role="alert"></div>
+
+          <button type="submit" id="btn-login-submit" class="btn btn-primary btn-lg btn-full">
+            Masuk ke Dasbor
+          </button>
+        </form>
+
+        <p class="login-hint">
+          Password default awal untuk semua akun adalah <code>123456</code>. Anda dapat menggantinya di dalam dasbor (maksimal 1 kali setiap 7 hari).
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       VIEW 2: APLIKASI UTAMA (DASBOR ORANG TUA / DASBOR ANAK)
+       ========================================================= -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Top Navbar -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <div id="topbar-avatar" class="account-avatar sm"></div>
+          <div class="topbar-identity">
+            <div class="topbar-name-row">
+              <strong id="topbar-name">Nama</strong>
+              <span id="topbar-role-badge" class="role-badge"></span>
+            </div>
+            <div class="topbar-meta">
+              <span id="topbar-sync-status" class="sync-inline">
+                <span class="sync-dot"></span>
+                <span id="topbar-sync-text">Cloud Sync</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" id="btn-open-password-modal" class="btn btn-ghost btn-sm">
+            🔐 Ubah Password
+          </button>
+          <button type="button" id="btn-logout" class="btn btn-outline btn-sm">
+            Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- =======================================================
+         DASBOR ORANG TUA (QORI & MARINI)
+         ======================================================= -->
+    <main id="parent-dashboard" class="dashboard-container hidden">
+      <!-- Ringkasan Saldo Anak Berdampingan -->
+      <section class="section-block">
+        <div class="section-header-row">
+          <div>
+            <h1 class="page-title">Dasbor Orang Tua</h1>
+            <p class="page-subtitle">Pantau saldo aktif Kaivan &amp; Zafira, verifikasi klaim tugas, dan kelola daftar hadiah.</p>
+          </div>
+        </div>
+
+        <div id="parent-child-balances" class="balance-cards-grid">
+          <!-- Rendered dynamically: Kaivan & Zafira side-by-side -->
+        </div>
+      </section>
+
+      <!-- Tab Navigasi Orang Tua -->
+      <nav class="tab-bar" role="tablist" aria-label="Menu Orang Tua">
+        <button type="button" class="tab-btn active" data-parent-tab="approvals" role="tab" aria-selected="true">
+          ✅ Verifikasi Klaim
+          <span id="pending-count-badge" class="pill-count hidden">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-parent-tab="tasks" role="tab" aria-selected="false">
+          📋 Manajemen Tugas
+        </button>
+        <button type="button" class="tab-btn" data-parent-tab="history" role="tab" aria-selected="false">
+          📜 Filter Riwayat
+        </button>
+        <button type="button" class="tab-btn" data-parent-tab="cashouts" role="tab" aria-selected="false">
+          💵 Riwayat Pencairan
+        </button>
+      </nav>
+
+      <!-- TAB 1: VERIFIKASI KLAIM (PENDING QUEUE) -->
+      <section id="parent-tab-approvals" class="tab-panel active">
+        <div class="panel-header">
+          <div>
+            <h2>Antrean Persetujuan Tugas</h2>
+            <p class="muted">Periksa tugas yang diklaim anak. Saldo hanya bertambah jika Anda klik <strong>Accept (Terima)</strong>.</p>
+          </div>
+        </div>
+        <div id="parent-pending-list" class="card-list"></div>
+      </section>
+
+      <!-- TAB 2: MANAJEMEN TUGAS -->
+      <section id="parent-tab-tasks" class="tab-panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Daftar Tugas &amp; Hadiah</h2>
+            <p class="muted">Tambahkan, ubah, atau hapus tugas untuk Kaivan, Zafira, atau Keduanya.</p>
+          </div>
+          <button type="button" id="btn-add-task" class="btn btn-primary">
+            + Tambah Tugas
+          </button>
+        </div>
+        <div id="parent-tasks-list" class="tasks-grid"></div>
+      </section>
+
+      <!-- TAB 3: FILTER RIWAYAT SEMUA KLAIM -->
+      <section id="parent-tab-history" class="tab-panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Riwayat Semua Klaim Tugas</h2>
+            <p class="muted">Filter riwayat berdasarkan nama anak dan status verifikasi.</p>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="filter-field">
+            <label for="filter-child">Anak</label>
+            <select id="filter-child">
+              <option value="all">Semua Anak</option>
+              <option value="kaivan">Kaivan</option>
+              <option value="zafira">Zafira</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="filter-status">Status</label>
+            <select id="filter-status">
+              <option value="all">Semua Status</option>
+              <option value="pending">Pending (Menunggu)</option>
+              <option value="accepted">Diterima (Accepted)</option>
+              <option value="declined">Ditolak (Declined)</option>
+            </select>
+          </div>
+          <div id="filter-summary" class="filter-summary"></div>
+        </div>
+
+        <div id="parent-history-list" class="card-list"></div>
+      </section>
+
+      <!-- TAB 4: RIWAYAT PENCAIRAN SALDO (CASH OUT) -->
+      <section id="parent-tab-cashouts" class="tab-panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Riwayat Pencairan Saldo (Cash Out)</h2>
+            <p class="muted">Catatan pengurangan saldo ketika uang tunai asli sudah diberikan kepada anak.</p>
+          </div>
+          <div class="header-btn-group">
+            <button type="button" class="btn btn-secondary" data-open-cashout="kaivan">
+              💵 Cairkan Kaivan
+            </button>
+            <button type="button" class="btn btn-secondary" data-open-cashout="zafira">
+              💵 Cairkan Zafira
+            </button>
+          </div>
+        </div>
+        <div id="parent-cashouts-list" class="card-list"></div>
+      </section>
+    </main>
+
+    <!-- =======================================================
+         DASBOR ANAK (KAIVAN & ZAFIRA)
+         ======================================================= -->
+    <main id="child-dashboard" class="dashboard-container hidden">
+      <!-- Header Salam & Saldo -->
+      <section class="section-block">
+        <div class="child-hero">
+          <div>
+            <span class="hero-kicker">Mode Anak • Tabungan Tugas</span>
+            <h1 id="child-greeting" class="page-title">Halo!</h1>
+            <p class="page-subtitle">Kerjakan tugas harianmu, klaim selesai, dan kumpulkan tabungan untuk target impianmu!</p>
+          </div>
+        </div>
+
+        <!-- Ringkasan 2 Saldo Terpisah -->
+        <div class="child-stats-grid">
+          <article class="stat-card approved">
+            <div class="stat-label">Total Saldo Disetujui</div>
+            <div id="child-approved-balance" class="stat-value">Rp 0</div>
+            <div class="stat-note">Sudah disetujui oleh Orang Tua</div>
+          </article>
+
+          <article class="stat-card pending">
+            <div class="stat-label">Saldo Menunggu Konfirmasi</div>
+            <div id="child-pending-balance" class="stat-value">Rp 0</div>
+            <div id="child-pending-count-text" class="stat-note">0 tugas menunggu konfirmasi</div>
+          </article>
+        </div>
+
+        <!-- Target Tabungan (Wishlist Sederhana) -->
+        <article class="wishlist-card">
+          <div class="wishlist-top">
+            <div>
+              <span class="wishlist-kicker">🎯 Target Tabunganku (Wishlist)</span>
+              <h2 id="wishlist-title" class="wishlist-title">Belum ada target tabungan</h2>
+              <p id="wishlist-subtitle" class="muted">Tulis 1 barang atau keinginan beserta harganya untuk melihat progres tabunganmu.</p>
+            </div>
+            <button type="button" id="btn-edit-wishlist" class="btn btn-secondary btn-sm">
+              ✏️ Atur Target
+            </button>
+          </div>
+
+          <div id="wishlist-progress-wrap" class="wishlist-progress-wrap hidden">
+            <div class="wishlist-metrics">
+              <span id="wishlist-current-of-target">Rp 0 / Rp 0</span>
+              <strong id="wishlist-percent">0%</strong>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="wishlist-progressbar">
+              <div id="wishlist-progress-fill" class="progress-fill" style="width: 0%"></div>
+            </div>
+            <p id="wishlist-remaining-text" class="wishlist-remaining"></p>
+          </div>
+        </article>
+      </section>
+
+      <!-- Tab Navigasi Anak -->
+      <nav class="tab-bar" role="tablist" aria-label="Menu Anak">
+        <button type="button" class="tab-btn active" data-child-tab="tasks" role="tab" aria-selected="true">
+          ⭐ Tugas Tersedia
+        </button>
+        <button type="button" class="tab-btn" data-child-tab="history" role="tab" aria-selected="false">
+          📜 Riwayat Pribadi
+        </button>
+        <button type="button" class="tab-btn" data-child-tab="cashouts" role="tab" aria-selected="false">
+          💵 Uang Diterima
+        </button>
+      </nav>
+
+      <!-- TAB ANAK 1: TUGAS TERSEDIA -->
+      <section id="child-tab-tasks" class="tab-panel active">
+        <div class="panel-header">
+          <div>
+            <h2>Daftar Tugas yang Bisa Dikerjakan</h2>
+            <p class="muted">Klik tombol <strong>Klaim Selesai</strong> setelah tugas benar-benar selesai dikerjakan.</p>
+          </div>
+        </div>
+        <div id="child-tasks-list" class="tasks-grid"></div>
+      </section>
+
+      <!-- TAB ANAK 2: RIWAYAT PRIBADI -->
+      <section id="child-tab-history" class="tab-panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Riwayat Klaim Tugasku</h2>
+            <p class="muted">Lihat status persetujuan serta catatan dari Ayah / Ibu.</p>
+          </div>
+          <div class="inline-filter">
+            <select id="child-history-filter" aria-label="Filter status riwayat pribadi">
+              <option value="all">Semua Status</option>
+              <option value="pending">Menunggu Konfirmasi</option>
+              <option value="accepted">Disetujui</option>
+              <option value="declined">Ditolak</option>
+            </select>
+          </div>
+        </div>
+        <div id="child-history-list" class="card-list"></div>
+      </section>
+
+      <!-- TAB ANAK 3: RIWAYAT PENCAIRAN -->
+      <section id="child-tab-cashouts" class="tab-panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Riwayat Pencairan Uang Tunai</h2>
+            <p class="muted">Catatan saldo yang sudah dicairkan menjadi uang tunai oleh Orang Tua.</p>
+          </div>
+        </div>
+        <div id="child-cashouts-list" class="card-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       MODALS
+       ========================================================= -->
+
+  <!-- Modal 1: Tambah / Edit Tugas (Orang Tua) -->
+  <div id="modal-task" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-task-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-task-title">Tambah Tugas Baru</h3>
+        <button type="button" class="btn-close-modal" data-close-modal="modal-task" aria-label="Tutup">✕</button>
+      </div>
+      <form id="form-task" class="form-stack">
+        <input type="hidden" id="task-id" />
+        <div class="form-group">
+          <label for="task-title">Nama Tugas</label>
+          <input type="text" id="task-title" placeholder="Contoh: Merapikan tempat tidur" maxlength="100" required />
+        </div>
+        <div class="form-group">
+          <label for="task-reward">Nominal Hadiah (Rupiah)</label>
+          <input type="number" id="task-reward" placeholder="Contoh: 5000" min="100" step="100" required />
+          <small id="task-reward-preview" class="field-hint">Format: Rp 0</small>
+        </div>
+        <div class="form-group">
+          <label for="task-target">Target Anak</label>
+          <select id="task-target" required>
+            <option value="both">Keduanya (Kaivan &amp; Zafira)</option>
+            <option value="kaivan">Kaivan saja</option>
+            <option value="zafira">Zafira saja</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="task-desc">Deskripsi / Syarat (Opsional)</label>
+          <textarea id="task-desc" rows="2" placeholder="Contoh: Selimut dilipat rapi sebelum jam 07.00" maxlength="200"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-task">Batal</button>
+          <button type="submit" id="btn-save-task" class="btn btn-primary">Simpan Tugas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Tolak Klaim dengan Catatan Opsional (Orang Tua) -->
+  <div id="modal-decline" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-decline-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-decline-title">Tolak Klaim Tugas</h3>
+        <button type="button" class="btn-close-modal" data-close-modal="modal-decline" aria-label="Tutup">✕</button>
+      </div>
+      <form id="form-decline" class="form-stack">
+        <input type="hidden" id="decline-claim-id" />
+        <p id="decline-claim-summary" class="muted"></p>
+        <div class="form-group">
+          <label for="decline-note">Catatan / Alasan Penolakan (Opsional)</label>
+          <textarea id="decline-note" rows="3" placeholder="Contoh: Meja belajar masih berantakan, tolong dirapikan dulu ya." maxlength="250"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-decline">Batal</button>
+          <button type="submit" class="btn btn-danger">Tolak Klaim (Decline)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Pencairan Saldo / Cash Out (Orang Tua) -->
+  <div id="modal-cashout" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-cashout-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-cashout-title">Pencairan Saldo (Cash Out)</h3>
+        <button type="button" class="btn-close-modal" data-close-modal="modal-cashout" aria-label="Tutup">✕</button>
+      </div>
+      <form id="form-cashout" class="form-stack">
+        <input type="hidden" id="cashout-child-id" />
+        <div class="cashout-balance-box">
+          <span>Saldo Aktif <strong id="cashout-child-name">-</strong>:</span>
+          <strong id="cashout-available-balance" class="amount-highlight">Rp 0</strong>
+        </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label for="cashout-amount">Nominal Dicairkan (Rp)</label>
+            <button type="button" id="btn-cashout-all" class="btn-link">Cairkan Semua (Reset ke Rp 0)</button>
+          </div>
+          <input type="number" id="cashout-amount" min="100" step="100" placeholder="Masukkan nominal..." required />
+          <small id="cashout-amount-preview" class="field-hint">Sisa saldo setelah dicairkan: Rp 0</small>
+        </div>
+
+        <div class="form-group">
+          <label for="cashout-note">Catatan Pencairan (Opsional)</label>
+          <input type="text" id="cashout-note" placeholder="Contoh: Diberikan tunai untuk beli buku cerita" maxlength="160" />
+        </div>
+
+        <div id="cashout-error" class="inline-alert error hidden" role="alert"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-cashout">Batal</button>
+          <button type="submit" class="btn btn-primary">Konfirmasi Pencairan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 4: Klaim Tugas Selesai (Anak) -->
+  <div id="modal-claim" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-claim-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-claim-title">Klaim Tugas Selesai</h3>
+        <button type="button" class="btn-close-modal" data-close-modal="modal-claim" aria-label="Tutup">✕</button>
+      </div>
+      <form id="form-claim" class="form-stack">
+        <input type="hidden" id="claim-task-id" />
+        <div class="claim-preview-box">
+          <div id="claim-task-name" class="claim-preview-title">Nama Tugas</div>
+          <div id="claim-task-reward" class="claim-preview-reward">Rp 0</div>
+        </div>
+        <div class="form-group">
+          <label for="claim-child-note">Catatan untuk Orang Tua (Opsional)</label>
+          <input type="text" id="claim-child-note" placeholder="Contoh: Sudah beres sebelum makan siang!" maxlength="150" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-claim">Batal</button>
+          <button type="submit" class="btn btn-primary">Kirim ke Orang Tua</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 5: Atur Target Tabungan / Wishlist (Anak) -->
+  <div id="modal-wishlist" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-wishlist-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-wishlist-title">🎯 Atur Target Tabungan</h3>
+        <button type="button" class="btn-close-modal" data-close-modal="modal-wishlist" aria-label="Tutup">✕</button>
+      </div>
+      <form id="form-wishlist" class="form-stack">
+        <div class="form-group">
+          <label for="wishlist-item-name">Nama Barang / Keinginan</label>
+          <input type="text" id="wishlist-item-name" placeholder="Contoh: Lego City / Sepatu Baru" maxlength="80" required />
+        </div>
+        <div class="form-group">
+          <label for="wishlist-target-price">Harga Target (Rupiah)</label>
+          <input type="number" id="wishlist-target-price" min="1000" step="500" placeholder="Contoh: 150000" required />
+          <small id="wishlist-price-preview" class="field-hint">Format: Rp 0</small>
+        </div>
+        <div class="modal-footer space-between">
+          <button type="button" id="btn-clear-wishlist" class="btn btn-ghost danger-text hidden">Hapus Target</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" data-close-modal="modal-wishlist">Batal</button>
+            <button type="submit" class="btn btn-primary">Simpan Target</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 6: Ubah Password (Semua Akun — Batas 1x dalam 7 Hari) -->
+  <div id="modal-password" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-password-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-password-title">🔐 Ubah Password Akun</h3>
+        <button type="button" class="btn-close-modal" data-close-modal="modal-password" aria-label="Tutup">✕</button>
+      </div>
+
+      <div id="password-cooldown-banner" class="inline-alert warning hidden"></div>
+
+      <form id="form-change-password" class="form-stack">
+        <p class="muted small-text">
+          Aturan keamanan keluarga: Password hanya dapat diganti <strong>1 kali setiap 7 hari (1 minggu)</strong>.
+        </p>
+
+        <div class="form-group">
+          <label for="old-password">Password Saat Ini</label>
+          <input type="password" id="old-password" autocomplete="current-password" required />
+        </div>
+        <div class="form-group">
+          <label for="new-password">Password Baru (Minimal 4 karakter)</label>
+          <input type="password" id="new-password" autocomplete="new-password" minlength="4" required />
+        </div>
+        <div class="form-group">
+          <label for="confirm-password">Konfirmasi Password Baru</label>
+          <input type="password" id="confirm-password" autocomplete="new-password" minlength="4" required />
+        </div>
+
+        <div id="change-password-error" class="inline-alert error hidden" role="alert"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-password">Tutup</button>
+          <button type="submit" id="btn-submit-password" class="btn btn-primary">Simpan Password Baru</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 7: Konfirmasi Hapus Tugas -->
+  <div id="modal-confirm" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="modal-confirm-title">Konfirmasi</h3>
+        <button type="button" class="btn-close-modal" data-close-modal="modal-confirm" aria-label="Tutup">✕</button>
+      </div>
+      <p id="modal-confirm-message" class="confirm-message"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="modal-confirm">Batal</button>
+        <button type="button" id="btn-confirm-ok" class="btn btn-danger">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
